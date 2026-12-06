@@ -7,8 +7,8 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: var(--tg-theme-bg-color, #18222d);
-      --secondary-bg: var(--tg-theme-secondary-bg-color, #232e3c);
+      --bg: var(--tg-theme-bg-color, #141c24);
+      --secondary-bg: var(--tg-theme-secondary-bg-color, #1e2833);
       --text: var(--tg-theme-text-color, #ffffff);
       --hint: var(--tg-theme-hint-color, #8b9bb4);
       --btn: var(--tg-theme-button-color, #2ea6ff);
@@ -16,12 +16,16 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 12px; padding-bottom: 40px; }
+    body { background: var(--bg); color: var(--text); padding: 12px; padding-bottom: 80px; }
 
+    .top-bar { display: flex; gap: 8px; margin-bottom: 10px; }
     .search-box {
-      width: 100%; padding: 12px; border-radius: 10px; border: none;
-      background: var(--secondary-bg); color: var(--text); font-size: 16px;
-      margin-bottom: 10px; outline: none;
+      flex: 1; padding: 12px; border-radius: 10px; border: none;
+      background: var(--secondary-bg); color: var(--text); font-size: 16px; outline: none;
+    }
+    .logout-btn {
+      padding: 0 12px; border-radius: 10px; border: none;
+      background: var(--secondary-bg); color: var(--hint); font-size: 13px; cursor: pointer;
     }
 
     .tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 4px; }
@@ -31,10 +35,7 @@
     }
     .tab.active { background: var(--btn); color: var(--btn-text); font-weight: 500; }
 
-    .card {
-      background: var(--secondary-bg); border-radius: 12px; padding: 14px;
-      margin-bottom: 12px;
-    }
+    .card { background: var(--secondary-bg); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
     .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px; }
     .card-title { font-size: 17px; font-weight: 600; }
     .badge { font-size: 11px; padding: 3px 8px; border-radius: 8px; font-weight: 600; white-space: nowrap; }
@@ -42,21 +43,22 @@
     .badge-no { background: rgba(231, 76, 60, 0.2); color: #e74c3c; }
     .badge-warn { background: rgba(241, 196, 15, 0.2); color: #f1c40f; }
 
-    .card-district { font-size: 12px; color: var(--hint); margin-bottom: 10px; }
+    .card-sub { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .card-district { font-size: 12px; color: var(--hint); }
+    .edit-btn {
+      background: rgba(46, 166, 255, 0.15); color: var(--btn); border: none;
+      padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+
     .info-row { font-size: 14px; margin-bottom: 5px; line-height: 1.4; }
     .info-label { color: var(--hint); font-weight: 500; }
-
-    .specs {
-      display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0;
-      font-size: 12px; color: var(--hint);
-    }
+    .specs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; font-size: 12px; color: var(--hint); }
     .spec-pill { background: var(--bg); padding: 4px 8px; border-radius: 6px; }
 
     .comments-box {
       margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(128,128,128,0.2);
       font-size: 13px; white-space: pre-wrap; line-height: 1.4;
     }
-
     .comment-form { display: flex; gap: 8px; margin-top: 10px; }
     .comment-input {
       flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(128,128,128,0.3);
@@ -67,37 +69,181 @@
       background: var(--btn); color: var(--btn-text); font-weight: 600; cursor: pointer;
     }
     .comment-btn:disabled { opacity: 0.5; }
-    .status { text-align: center; color: var(--hint); margin-top: 40px; font-size: 15px; padding: 0 16px; }
+
+    /* Экран входа для APK */
+    .login-box { max-width: 360px; margin: 80px auto; background: var(--secondary-bg); padding: 24px; border-radius: 14px; text-align: center; }
+    .login-box h2 { margin-bottom: 8px; font-size: 20px; }
+    .login-box p { color: var(--hint); font-size: 13px; margin-bottom: 16px; }
+    .login-box input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid rgba(128,128,128,0.3); background: var(--bg); color: var(--text); font-size: 15px; margin-bottom: 12px; outline: none; }
+    .login-box button { width: 100%; padding: 12px; border-radius: 8px; border: none; background: var(--btn); color: var(--btn-text); font-size: 15px; font-weight: 600; cursor: pointer; }
+
+    /* Плавающая кнопка добавления дома (для админа) */
+    .fab {
+      position: fixed; right: 16px; bottom: 20px; padding: 14px 20px; border-radius: 28px;
+      background: var(--btn); color: var(--btn-text); border: none; font-size: 15px;
+      font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,0.4); cursor: pointer; z-index: 10;
+    }
+
+    /* Модальное окно редактирования/добавления */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none;
+      justify-content: center; align-items: flex-end; z-index: 100;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--secondary-bg); width: 100%; max-width: 500px; max-height: 90vh;
+      overflow-y: auto; border-radius: 16px 16px 0 0; padding: 18px;
+    }
+    .modal h3 { margin-bottom: 14px; font-size: 18px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; color: var(--hint); margin-bottom: 4px; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid rgba(128,128,128,0.3);
+      background: var(--bg); color: var(--text); font-size: 14px; outline: none;
+    }
+    .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+    .btn-save { flex: 1; padding: 12px; border-radius: 8px; border: none; background: var(--btn); color: var(--btn-text); font-weight: 600; cursor: pointer; }
+    .btn-cancel { padding: 12px 16px; border-radius: 8px; border: none; background: var(--bg); color: var(--hint); cursor: pointer; }
+
+    .status { text-align: center; color: var(--hint); margin-top: 40px; font-size: 15px; }
   </style>
 </head>
 <body>
 
-  <input type="text" id="search" class="search-box" placeholder="Адрес, ключ или УК...">
-  <div id="tabs" class="tabs"></div>
-  <div id="list"><div class="status">Проверка доступа и загрузка базы...</div></div>
+  <!-- Экран входа (показывается только вне Telegram) -->
+  <div id="login-screen" class="login-box" style="display:none;">
+    <h2>Вход в базу Interra</h2>
+    <p>Введите ваш Telegram ID или Email из списка сотрудников</p>
+    <input type="text" id="login-input" placeholder="Например: 344996792">
+    <button onclick="doManualLogin()">Войти</button>
+    <div id="login-error" style="color:#e74c3c; font-size:13px; margin-top:10px;"></div>
+  </div>
+
+  <!-- Основной интерфейс -->
+  <div id="app-screen" style="display:none;">
+    <div class="top-bar">
+      <input type="text" id="search" class="search-box" placeholder="Улица и дом (без пр., ул., запятых)...">
+      <button id="logout-btn" class="logout-btn" style="display:none;" onclick="logout()">Выйти</button>
+    </div>
+    <div id="tabs" class="tabs"></div>
+    <div id="list"><div class="status">Загрузка базы...</div></div>
+    <button id="fab-add" class="fab" style="display:none;" onclick="openModal(null)">+ Дом</button>
+  </div>
+
+  <!-- Модальное окно админа -->
+  <div id="modal-overlay" class="modal-overlay">
+    <div class="modal">
+      <h3 id="modal-title">Редактировать дом</h3>
+      <input type="hidden" id="f-row">
+      <div class="field"><label>Район</label>
+        <select id="f-district">
+          <option value="Уралмаш">Уралмаш</option>
+          <option value="Эльмаш">Эльмаш</option>
+          <option value="Сортировка">Сортировка</option>
+        </select>
+      </div>
+      <div class="field"><label>Улица</label><input type="text" id="f-street"></div>
+      <div class="field"><label>Номер дома</label><input type="text" id="f-houseNum"></div>
+      <div class="field"><label>Статус подключения</label>
+        <select id="f-status">
+          <option value="Подключен">Подключен</option>
+          <option value="Не подключен">Не подключен</option>
+          <option value="Адрес не существует">Адрес не существует</option>
+        </select>
+      </div>
+      <div class="field"><label>Номер ключа в шкафу</label><input type="text" id="f-keyNum"></div>
+      <div class="field"><label>Расположение ящика</label><input type="text" id="f-boxLoc"></div>
+      <div class="field"><label>Подъездов</label><input type="text" id="f-entrances"></div>
+      <div class="field"><label>Этажей</label><input type="text" id="f-floors"></div>
+      <div class="field"><label>Квартиры</label><input type="text" id="f-apts"></div>
+      <div class="field"><label>Тип крыши</label><input type="text" id="f-roof"></div>
+      <div class="field"><label>Управляющая компания</label><input type="text" id="f-uk"></div>
+      <div class="field"><label>Комментарий</label><textarea id="f-comments" rows="3"></textarea></div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModal()">Отмена</button>
+        <button class="btn-save" id="btn-save-house" onclick="saveHouse()">Сохранить</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbxrb_7H9Zc8YGacVLVEYVuJpJbVhhl4pbhZSj1z1ql-uIXc67ktK_a1MFK7YLyehpBR/exec';
 
-    const tg = window.Telegram.WebApp;
-    tg.expand();
+    const tg = window.Telegram?.WebApp;
+    if (tg) tg.expand();
 
-    const tgId = tg.initDataUnsafe?.user?.id || '';
+    const isTelegram = Boolean(tg?.initDataUnsafe?.user?.id);
+    let currentLoginId = isTelegram ? String(tg.initDataUnsafe.user.id) : (localStorage.getItem('interra_login') || '');
+    let currentUser = null;
     let allHouses = [];
     let currentDistrict = 'Все';
 
+    // Нормализация текста для умного поиска
+    function normalizeText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/ё/g, 'е')
+        .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, ' ')
+        .replace(/\b(ул|улица|пр|пр-т|проспект|пер|переулок|бул|б-р|бульвар|ш|шоссе|пл|площадь|д|дом)\b/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function start() {
+      if (!currentLoginId) {
+        document.getElementById('login-screen').style.display = 'block';
+        document.getElementById('app-screen').style.display = 'none';
+      } else {
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('app-screen').style.display = 'block';
+        if (!isTelegram) document.getElementById('logout-btn').style.display = 'block';
+        loadData();
+      }
+    }
+
+    function doManualLogin() {
+      const val = document.getElementById('login-input').value.trim();
+      if (!val) return;
+      currentLoginId = val;
+      localStorage.setItem('interra_login', val);
+      document.getElementById('login-error').textContent = '';
+      start();
+    }
+
+    function logout() {
+      localStorage.removeItem('interra_login');
+      currentLoginId = '';
+      start();
+    }
+
     async function loadData() {
+      document.getElementById('list').innerHTML = '<div class="status">Загрузка базы...</div>';
       try {
-        const res = await fetch(`${API_URL}?tg_id=${encodeURIComponent(tgId)}`);
+        const res = await fetch(`${API_URL}?tg_id=${encodeURIComponent(currentLoginId)}`);
         const data = await res.json();
 
         if (data.status === 'denied') {
-          document.getElementById('search').style.display = 'none';
-          document.getElementById('list').innerHTML = `<div class="status">🔒 ${data.message}</div>`;
+          if (!isTelegram) {
+            localStorage.removeItem('interra_login');
+            currentLoginId = '';
+            start();
+            document.getElementById('login-error').textContent = 'Неверный ID/Email или доступ закрыт';
+          } else {
+            document.getElementById('list').innerHTML = '<div class="status">🔒 Нет доступа</div>';
+          }
           return;
         }
 
-        allHouses = data.houses || [];
+        currentUser = data.user;
+        allHouses = (data.houses || []).map(h => ({
+          ...h,
+          _search: normalizeText(`${h.address} ${h.street} ${h.houseNum} ${h.uk} ${h.keyNum}`)
+        }));
+
+        if (currentUser.isAdmin) {
+          document.getElementById('fab-add').style.display = 'block';
+        }
+
         renderTabs();
         renderList();
       } catch (e) {
@@ -127,16 +273,11 @@
     }
 
     function renderList() {
-      const query = document.getElementById('search').value.toLowerCase().trim();
+      const tokens = normalizeText(document.getElementById('search').value).split(' ').filter(Boolean);
       const filtered = allHouses.filter(h => {
-        const matchDistrict = currentDistrict === 'Все' || h.district === currentDistrict;
-        if (!matchDistrict) return false;
-        if (!query) return true;
-        return (
-          h.address.toLowerCase().includes(query) ||
-          h.uk.toLowerCase().includes(query) ||
-          h.keyNum.toLowerCase().includes(query)
-        );
+        if (currentDistrict !== 'Все' && h.district !== currentDistrict) return false;
+        if (!tokens.length) return true;
+        return tokens.every(t => h._search.includes(t));
       });
 
       const listEl = document.getElementById('list');
@@ -159,7 +300,10 @@
               <div class="card-title">${h.address}</div>
               ${getStatusBadge(h.status)}
             </div>
-            <div class="card-district">${h.district}</div>
+            <div class="card-sub">
+              <div class="card-district">${h.district}</div>
+              ${currentUser?.isAdmin ? `<button class="edit-btn" onclick="openModal(${h.rowNumber})">✏️ Изменить</button>` : ''}
+            </div>
             ${h.keyNum ? `<div class="info-row"><span class="info-label">Ключ в шкафу:</span> ${h.keyNum}</div>` : ''}
             ${h.boxLoc ? `<div class="info-row"><span class="info-label">Ящик:</span> ${h.boxLoc}</div>` : ''}
             ${h.uk ? `<div class="info-row"><span class="info-label">УК:</span> ${h.uk}</div>` : ''}
@@ -181,37 +325,115 @@
 
       btn.disabled = true;
       btn.textContent = '...';
-
       try {
         const res = await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ tg_id: tgId, rowNumber, text })
+          body: JSON.stringify({ action: 'comment', tg_id: currentLoginId, rowNumber, text })
         });
         const data = await res.json();
-
         if (data.status === 'ok') {
           const item = allHouses.find(h => h.rowNumber === rowNumber);
           if (item) item.comments = data.updatedComments;
-
           const commBox = document.getElementById(`comm-${rowNumber}`);
           commBox.style.display = 'block';
           commBox.textContent = data.updatedComments;
           input.value = '';
-          tg.HapticFeedback.notificationOccurred('success');
         } else {
-          tg.showAlert('Ошибка: ' + data.message);
+          alert('Ошибка: ' + data.message);
         }
       } catch (e) {
-        tg.showAlert('Не удалось сохранить комментарий');
+        alert('Не удалось сохранить комментарий');
       } finally {
         btn.disabled = false;
         btn.textContent = '+';
       }
     }
 
+    function openModal(rowNumber) {
+      const h = rowNumber ? allHouses.find(x => x.rowNumber === rowNumber) : null;
+      document.getElementById('modal-title').textContent = h ? 'Редактировать дом' : 'Добавить новый дом';
+      document.getElementById('f-row').value = h ? h.rowNumber : '';
+      document.getElementById('f-district').value = h ? h.district : 'Уралмаш';
+      document.getElementById('f-street').value = h ? h.street : '';
+      document.getElementById('f-houseNum').value = h ? h.houseNum : '';
+      document.getElementById('f-status').value = h ? h.status : 'Подключен';
+      document.getElementById('f-keyNum').value = h ? h.keyNum : '';
+      document.getElementById('f-boxLoc').value = h ? h.boxLoc : '';
+      document.getElementById('f-entrances').value = h ? h.entrances : '';
+      document.getElementById('f-floors').value = h ? h.floors : '';
+      document.getElementById('f-apts').value = h ? h.apts : '';
+      document.getElementById('f-roof').value = h ? h.roof : '';
+      document.getElementById('f-uk').value = h ? h.uk : '';
+      document.getElementById('f-comments').value = h ? h.comments : '';
+      document.getElementById('modal-overlay').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.remove('open');
+    }
+
+    async function saveHouse() {
+      const btn = document.getElementById('btn-save-house');
+      const rowVal = document.getElementById('f-row').value;
+      const action = rowVal ? 'edit' : 'add';
+
+      const house = {
+        rowNumber: rowVal ? Number(rowVal) : null,
+        district: document.getElementById('f-district').value,
+        street: document.getElementById('f-street').value.trim(),
+        houseNum: document.getElementById('f-houseNum').value.trim(),
+        status: document.getElementById('f-status').value,
+        keyNum: document.getElementById('f-keyNum').value.trim(),
+        boxLoc: document.getElementById('f-boxLoc').value.trim(),
+        entrances: document.getElementById('f-entrances').value.trim(),
+        floors: document.getElementById('f-floors').value.trim(),
+        apts: document.getElementById('f-apts').value.trim(),
+        roof: document.getElementById('f-roof').value.trim(),
+        uk: document.getElementById('f-uk').value.trim(),
+        comments: document.getElementById('f-comments').value.trim()
+      };
+
+      if (!house.street || !house.houseNum) {
+        alert('Укажите улицу и номер дома');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Сохранение...';
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, tg_id: currentLoginId, house })
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          const saved = {
+            ...data.house,
+            _search: normalizeText(`${data.house.address} ${data.house.street} ${data.house.houseNum} ${data.house.uk} ${data.house.keyNum}`)
+          };
+          if (action === 'edit') {
+            const idx = allHouses.findIndex(x => x.rowNumber === saved.rowNumber);
+            if (idx !== -1) allHouses[idx] = saved;
+          } else {
+            allHouses.unshift(saved);
+          }
+          closeModal();
+          renderList();
+        } else {
+          alert('Ошибка: ' + data.message);
+        }
+      } catch (e) {
+        alert('Ошибка при сохранении');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Сохранить';
+      }
+    }
+
     document.getElementById('search').addEventListener('input', renderList);
-    loadData();
+    start();
   </script>
 </body>
 </html>
